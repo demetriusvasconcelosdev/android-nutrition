@@ -65,7 +65,7 @@ class MainActivity : Activity() {
         }
         action("Desbloquear") {
             val manager = getSystemService(android.app.KeyguardManager::class.java)
-            val intent = manager.createConfirmDeviceCredentialIntent("Tabela nutricional", "Confirme o bloqueio do dispositivo")
+            val intent = manager?.createConfirmDeviceCredentialIntent("Tabela nutricional", "Confirme o bloqueio do dispositivo")
             if (intent != null) startActivityForResult(intent, 1) else label("Configure o bloqueio de tela")
         }
         onUnlock = { showLog() }
