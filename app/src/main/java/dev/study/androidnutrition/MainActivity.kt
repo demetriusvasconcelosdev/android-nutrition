@@ -36,5 +36,38 @@ class MainActivity : Activity() {
         }
         setContentView(ScrollView(this).apply { addView(page) })
         label("Tabela nutricional")
+
+        val prefs = getSharedPreferences("foods", MODE_PRIVATE)
+        fun showLog() {
+            page.removeAllViews()
+            val entries = JSONArray(prefs.getString("rows", "[]"))
+            val total = (0 until entries.length()).sumOf { entries.getJSONObject(it).getDouble("kcal") }
+            label("%.1f kcal".format(total))
+            val food = field("Alimento")
+            val energy = field("Energia em kcal")
+            action("Salvar") {
+                val value = energy.text.toString().toDoubleOrNull()
+                if (value != null && value.isFinite() && value > 0 && food.text.isNotBlank()) {
+                    entries.put(JSONObject().put("name",food.text.toString()).put("kcal",value))
+                    prefs.edit().putString("rows",entries.toString()).apply()
+                    showLog()
+                }
+            }
+            for (i in 0 until entries.length()) {
+                val row = entries.getJSONObject(i)
+                label(row.getString("name")+" • "+row.getDouble("kcal")+" kcal")
+                action("Excluir") {
+                    entries.remove(i)
+                    prefs.edit().putString("rows",entries.toString()).apply()
+                    showLog()
+                }
+            }
+        }
+        action("Desbloquear") {
+            val manager = getSystemService(android.app.KeyguardManager::class.java)
+            val intent = manager.createConfirmDeviceCredentialIntent("Tabela nutricional", "Confirme o bloqueio do dispositivo")
+            if (intent != null) startActivityForResult(intent, 1) else label("Configure o bloqueio de tela")
+        }
+        onUnlock = { showLog() }
     }
 }
