@@ -1,13 +1,12 @@
 package dev.study.androidnutrition
 
+import dev.study.androidnutrition.domain.*
+
 import android.app.Activity
 import android.os.Bundle
 import android.widget.*
-import android.graphics.BitmapFactory
 import org.json.JSONArray
 import org.json.JSONObject
-import java.net.URL
-import java.net.URLEncoder
 
 class MainActivity : Activity() {
     private lateinit var page: LinearLayout
@@ -41,7 +40,11 @@ class MainActivity : Activity() {
         fun showLog() {
             page.removeAllViews()
             val entries = JSONArray(prefs.getString("rows", "[]"))
-            val total = (0 until entries.length()).sumOf { entries.getJSONObject(it).getDouble("kcal") }
+            val meals = List(entries.length()) { i ->
+                val row = entries.getJSONObject(i)
+                Meal(row.getString("name"), row.getDouble("kcal"))
+            }
+            val total = meals.totalEnergy()
             label("%.1f kcal".format(total))
             val food = field("Alimento")
             val energy = field("Energia em kcal")
