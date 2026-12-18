@@ -10,8 +10,8 @@ Requires a device screen lock. Food entries remain in private preferences. This 
 
 ## Project structure
 
-The Android activity owns the screen and events. Meal lives in the domain package and isolates business behavior.
+Meal validates food names and energy values. MealLog owns the preference format. The activity presents the log after device credential confirmation. Android 11 and later use BiometricPrompt. Android 8–10 use the Keyguard compatibility path.
 
 ## Verification
 
-Compile the app module with SDK 35 and exercise the screen on a device or emulator.
+Compile with SDK 35 and verify cancellation and successful unlock on both sides of API 30. Add a meal, reopen the app and confirm the saved total.
