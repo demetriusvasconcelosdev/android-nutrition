@@ -3,6 +3,10 @@ package dev.study.androidnutrition
 import dev.study.androidnutrition.domain.*
 
 import android.app.Activity
+import android.os.Build
+import android.os.CancellationSignal
+import android.hardware.biometrics.BiometricPrompt
+import android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import android.os.Bundle
 import android.widget.*
 import dev.study.androidnutrition.data.MealLog
@@ -61,11 +65,51 @@ class MainActivity : Activity() {
                 }
             }
         }
-        action("Desbloquear") {
-            val manager = getSystemService(android.app.KeyguardManager::class.java)
-            val intent = manager?.createConfirmDeviceCredentialIntent("Tabela nutricional", "Confirme o bloqueio do dispositivo")
-            if (intent != null) startActivityForResult(intent, 1) else label("Configure o bloqueio de tela")
-        }
         onUnlock = { showLog() }
+        action("Desbloquear") {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                promptForCredential()
+            } else {
+                confirmLegacyCredential()
+            }
+        }
+    }
+
+    private var pending: CancellationSignal? = null
+
+    @android.annotation.TargetApi(Build.VERSION_CODES.R)
+    private fun promptForCredential() {
+        pending?.cancel()
+        val signal = CancellationSignal()
+        pending = signal
+        val prompt = BiometricPrompt.Builder(this)
+            .setTitle("Tabela nutricional")
+            .setAllowedAuthenticators(DEVICE_CREDENTIAL)
+            .build()
+        prompt.authenticate(signal, mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                if (!signal.isCanceled) onUnlock()
+            }
+
+            override fun onAuthenticationError(code: Int, message: CharSequence) {
+                if (!signal.isCanceled) {
+                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        })
+    }
+
+    override fun onDestroy() {
+        pending?.cancel()
+        super.onDestroy()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun confirmLegacyCredential() {
+        val manager = getSystemService(android.app.KeyguardManager::class.java)
+        val intent = manager?.createConfirmDeviceCredentialIntent(
+            "Tabela nutricional", "Confirme o bloqueio do dispositivo"
+        )
+        if (intent != null) startActivityForResult(intent, 1) else label("Configure o bloqueio de tela")
     }
 }
