@@ -5,8 +5,7 @@ import dev.study.androidnutrition.domain.*
 import android.app.Activity
 import android.os.Bundle
 import android.widget.*
-import org.json.JSONArray
-import org.json.JSONObject
+import dev.study.androidnutrition.data.MealLog
 
 class MainActivity : Activity() {
     private lateinit var page: LinearLayout
@@ -36,32 +35,28 @@ class MainActivity : Activity() {
         setContentView(ScrollView(this).apply { addView(page) })
         label("Tabela nutricional")
 
-        val prefs = getSharedPreferences("foods", MODE_PRIVATE)
+        val log = MealLog(getSharedPreferences("foods", MODE_PRIVATE))
         fun showLog() {
             page.removeAllViews()
-            val entries = JSONArray(prefs.getString("rows", "[]"))
-            val meals = List(entries.length()) { i ->
-                val row = entries.getJSONObject(i)
-                Meal(row.getString("name"), row.getDouble("kcal"))
-            }
-            val total = meals.totalEnergy()
-            label("%.1f kcal".format(total))
+            val meals = log.load()
+            label("%.1f kcal".format(meals.totalEnergy()))
             val food = field("Alimento")
             val energy = field("Energia em kcal")
             action("Salvar") {
-                val value = energy.text.toString().toDoubleOrNull()
-                if (value != null && value.isFinite() && value > 0 && food.text.isNotBlank()) {
-                    entries.put(JSONObject().put("name",food.text.toString()).put("kcal",value))
-                    prefs.edit().putString("rows",entries.toString()).apply()
+                val meal = runCatching {
+                    Meal(food.text.toString().trim(), energy.text.toString().replace(',', '.').toDouble())
+                }.getOrNull()
+                if (meal == null) {
+                    Toast.makeText(this, "Informe um alimento e um valor positivo", Toast.LENGTH_SHORT).show()
+                } else {
+                    log.save(meals + meal)
                     showLog()
                 }
             }
-            for (i in 0 until entries.length()) {
-                val row = entries.getJSONObject(i)
-                label(row.getString("name")+" • "+row.getDouble("kcal")+" kcal")
+            meals.forEachIndexed { index, meal ->
+                label("${meal.name} • ${meal.energy} kcal")
                 action("Excluir") {
-                    entries.remove(i)
-                    prefs.edit().putString("rows",entries.toString()).apply()
+                    log.save(meals.filterIndexed { i, _ -> i != index })
                     showLog()
                 }
             }
