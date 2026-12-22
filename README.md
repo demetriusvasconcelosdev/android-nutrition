@@ -15,3 +15,15 @@ Meal validates food names and energy values. MealLog owns the preference format.
 ## Verification
 
 Compile with SDK 35 and verify cancellation and successful unlock on both sides of API 30. Add a meal, reopen the app and confirm the saved total.
+
+<!-- fluxo -->
+## Fluxo da aplicação
+
+A tabela começa bloqueada. O teste simulou o retorno de sucesso da confirmação de credenciais do Android. Ao salvar Banana com 90 kcal, a lista e a soma foram atualizadas.
+
+_Capturas da Activity com Robolectric em modo gráfico nativo, API 34._
+
+| Tabela bloqueada | Registro alimentar e total de energia |
+| --- | --- |
+| <img src="docs/fluxo/1.png" width="310" alt="Tabela bloqueada"> | <img src="docs/fluxo/2.png" width="310" alt="Registro alimentar e total de energia"> |
+<!-- /fluxo -->
